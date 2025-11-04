@@ -16,7 +16,7 @@ for KEY_ID in $KEY_IDS; do
   if ! grep -q "$DEST_ACCOUNT_ID" "$POLICY_FILE"; then
     log "Updating KMS key policy for $KEY_ID to include account $DEST_ACCOUNT_ID"
     TMP_POLICY=$(mktemp)
-    jq ".Statement[0].Principal.AWS += [\"arn:aws:iam::$DEST_ACCOUNT_ID:root\"]" "$POLICY_FILE" > "$TMP_POLICY"
+    jq ".Statement[0].Principal.AWS |= if type==\"string\" then [.] else . end | .Statement[0].Principal.AWS += [\"arn:aws:iam::$DEST_ACCOUNT_ID:root\"]" "$POLICY_FILE" > "$TMP_POLICY"
     aws --profile "$SRC_PROFILE" --region "$REGION" kms put-key-policy \
         --key-id "$KEY_ID" --policy-name default --policy file://"$TMP_POLICY"
   else
